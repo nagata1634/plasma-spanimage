@@ -26,16 +26,12 @@ WallpaperItem {
     id: root
 
     // --- 仮想デスクトップ全体の矩形（論理px）------------------------------
-    property real bx: 0
-    property real by: 0
-    property real bw: width
-    property real bh: height
-
-    function recomputeBbox() {
+    // どの画面が増えても・消えても・動いても計算し直すよう、全画面の値を読む 1 つの束縛にする。
+    // （以前は自分の画面が変わったときだけ計算していて、蓋を開けて本体の画面が戻ると古い範囲が残り、
+    //   画像が画面の外に置かれて背景色だけになった。2026-12-01）
+    readonly property rect bbox: {
         const ss = Qt.application.screens;
-        if (!ss || ss.length === 0)
-            return;
-        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+        let x1 = Screen.virtualX, y1 = Screen.virtualY, x2 = x1 + width, y2 = y1 + height; // 自分の画面は必ず含める
         for (let i = 0; i < ss.length; ++i) {
             const s = ss[i];
             x1 = Math.min(x1, s.virtualX);
@@ -43,19 +39,16 @@ WallpaperItem {
             x2 = Math.max(x2, s.virtualX + s.width);
             y2 = Math.max(y2, s.virtualY + s.height);
         }
-        if (x2 > x1 && y2 > y1) {
-            bx = x1; by = y1; bw = x2 - x1; bh = y2 - y1;
-        }
+        return Qt.rect(x1, y1, x2 - x1, y2 - y1);
     }
+    readonly property real bx: bbox.x
+    readonly property real by: bbox.y
+    readonly property real bw: bbox.width
+    readonly property real bh: bbox.height
 
     // このインスタンスが載っている画面の、bbox 内での位置
     readonly property real offX: Screen.virtualX - bx
     readonly property real offY: Screen.virtualY - by
-
-    onWidthChanged: recomputeBbox()
-    onHeightChanged: recomputeBbox()
-    Screen.onVirtualXChanged: recomputeBbox()
-    Screen.onVirtualYChanged: recomputeBbox()
 
     // 設定ダイアログでサムネイルを選んだ瞬間に反映させるため PreviewImage を優先する。
     // ダイアログを閉じ損ねると古い値が残るので、生成時に必ず null へ戻す（下の onCompleted）。
@@ -67,7 +60,6 @@ WallpaperItem {
     }
 
     Component.onCompleted: {
-        recomputeBbox();
         // 設定ダイアログ表示中に plasmashell や systemsettings が落ちた場合の残骸を消す
         configuration.PreviewImage = "null";
         root.loading = true;
