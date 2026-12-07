@@ -65,6 +65,18 @@ WallpaperItem {
         root.loading = true;
         // 起動時の値は「既に全画面に配られたもの」とみなし、伝播しない
         root.propagated = String(configuration.Image || "") + "|" + String(configuration.Color || "");
+        // ロック画面は起動時にも揃える（plasmashell が止まっている間に変わった分）
+        lockSync(String(configuration.Image || ""), String(configuration.Color || ""));
+    }
+
+    // ロック画面も Span Image なら、画像と色をこちらに揃える（中身は contents/code/lock-sync.sh。
+    // ロック画面が別の壁紙なら何もしない）
+    function lockSync(img, col) {
+        if (!img)
+            return;
+        const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+        const script = decodeURIComponent(String(Qt.resolvedUrl("../code/lock-sync.sh")).replace(/^file:\/\//, ""));
+        shell.connectSource("sh " + q(script) + " " + q(img) + " " + q(col) + " # " + Date.now());
     }
 
     // システム設定の「すべての画面に適用」経由だと Image だけが書き換わり、
@@ -103,6 +115,7 @@ WallpaperItem {
             if (!img || sig === root.propagated)
                 return;
             root.propagated = sig;
+            lockSync(img, col);
             const js = 'for (const d of desktops()) {'
                 + ' if (d.wallpaperPlugin != "dev.yuya.spanimage") continue;'
                 + ' d.currentConfigGroup = ["Wallpaper", "dev.yuya.spanimage", "General"];'
