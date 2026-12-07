@@ -41,6 +41,10 @@ cd plasma-spanimage
 
 **どれか 1 つの画面で選んで [適用] すれば、他の画面にも同じ画像が配られます**（Plasma の壁紙設定は画面ごとに独立しているため、プラグインが plasmashell のスクリプティング API で他の画面へ同じ値を書きます）。
 
+### ロック画面
+
+System Settings › 画面ロック › 外観 で「スパン画像」を選びます（または `kscreenlockerrc` の `[Greeter] WallpaperPlugin=dev.yuya.spanimage`）。**ロック画面が Span Image のあいだは、デスクトップに追従します**。デスクトップの画像を変えると、同じ画像と色がロック画面にも書き込まれます（`contents/code/lock-sync.sh`）。ロック画面が別の壁紙なら何もしません。
+
 ### ログイン画面（Plasma Login Manager）
 
 `./install.sh --system /path/to/image.jpg` で `/usr/local/share` に導入し（pkexec）、System Settings › ログイン画面 › 壁紙の種類 で「スパン画像」を選びます。ログイン画面は `plasmalogin` ユーザーで動くので、画像も `/usr/local/share/wallpapers/` など全員が読める場所に置く必要があります。
